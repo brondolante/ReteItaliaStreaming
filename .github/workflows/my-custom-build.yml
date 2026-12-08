@@ -32,22 +32,32 @@ jobs:
           backend_url: ${{ secrets.NUVIO_BACKEND_URL }}
           backend_key: ${{ secrets.NUVIO_BACKEND_KEY }}
 
-      - name: Aggiungi impostazioni Self-Hosted
+      - name: Genera chiave di firma e local.properties
         run: |
-          echo "SELF_HOSTED=true" >> local.properties
-          echo "SUPABASE_URL=${{ secrets.NUVIO_BACKEND_URL }}" >> local.properties
-          echo "SUPABASE_ANON_KEY=${{ secrets.NUVIO_BACKEND_KEY }}" >> local.properties
-          echo "AVATAR_PUBLIC_BASE_URL=${{ secrets.NUVIO_BACKEND_URL }}/storage/v1/object/public/avatars" >> local.properties
+          keytool -genkey -v -keystore "$RUNNER_TEMP/my-release.jks" \
+            -alias my-key -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android123 -keypass android123 \
+            -dname "CN=NuvioCustom, OU=Dev, O=Custom, L=Rome, S=IT, C=IT"
+          {
+            echo "SELF_HOSTED=true"
+            echo "SUPABASE_URL=${{ secrets.NUVIO_BACKEND_URL }}"
+            echo "SUPABASE_ANON_KEY=${{ secrets.NUVIO_BACKEND_KEY }}"
+            echo "AVATAR_PUBLIC_BASE_URL=${{ secrets.NUVIO_BACKEND_URL }}/storage/v1/object/public/avatars"
+            echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/my-release.jks"
+            echo "NUVIO_RELEASE_STORE_PASSWORD=android123"
+            echo "NUVIO_RELEASE_KEY_ALIAS=my-key"
+            echo "NUVIO_RELEASE_KEY_PASSWORD=android123"
+          } >> local.properties
 
-      - name: Compila APK
+      - name: Compila APK Release
         run: |
           chmod +x gradlew
           sed -i -E 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx6144M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1024m/; s/^kotlin\.daemon\.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx5120M/' gradle.properties
           echo 'org.gradle.workers.max=3' >> gradle.properties
-          ./gradlew :androidApp:assembleFullDebug --stacktrace
+          ./gradlew :androidApp:assembleFullRelease --stacktrace
 
       - name: Carica APK pronto per il download
         uses: actions/upload-artifact@v4
         with:
-          name: Mio-Nuvio-Mobile-APK
-          path: androidApp/build/outputs/apk/full/debug/*.apk
+          name: Mio-Nuvio-Mobile-Release
+          path: androidApp/build/outputs/apk/full/release/*.apk
