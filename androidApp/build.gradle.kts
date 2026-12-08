@@ -75,7 +75,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.nuvio.livetv.mobile"
+        applicationId = "com.black.livetv.mobile"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = releaseAppVersionCode
